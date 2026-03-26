@@ -1,0 +1,348 @@
+{
+  "name": "API de Consulta - Datos de Fermentación",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 📊 API DE CONSULTA DE FERMENTACIÓN\n\n**Endpoint:** `/fermentation-data`\n**Método:** GET\n**Función:** API REST para consulta de datos en tiempo real\n\n### 🎯 Propósito\nProporcionanar datos completos del proceso de fermentación activo para dashboards y aplicaciones cliente\n\n### 📥 Datos que retorna:\n1. **Estadísticas generales** de la fermentación\n2. **Última medición** registrada\n3. **Historial reciente** (hasta 1000 mediciones)\n\n### ⚡ Características:\n- CORS habilitado para acceso web\n- Respuesta en formato JSON\n- Datos en tiempo real\n- Validación automática de mediciones",
+        "height": 568,
+        "width": 384,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        400,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-entrada-api",
+      "name": "📝 Nota: Información de la API"
+    },
+    {
+      "parameters": {
+        "content": "## 📈 ESTADÍSTICAS DE FERMENTACIÓN\n\n**Query:** Consulta stats agregadas\n**Vista:** `fermentations` + `measurements`\n\n### Datos calculados:\n✅ **Total de mediciones** válidas\n✅ **Temperatura:** promedio, min, max\n✅ **pH:** promedio, min, max\n✅ **CO2:** promedio\n✅ **TDS:** promedio\n✅ **Humedad:** promedio\n✅ **Temp. Ambiente:** promedio\n\n### Información del proceso:\n- ID de fermentación\n- ID del dispositivo\n- Nombre del cultivo\n- Estado del proceso\n- Estado de conexión\n- Tiempos (inicio, fin, última medición)",
+        "height": 568,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        800,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-stats",
+      "name": "📝 Nota: Estadísticas"
+    },
+    {
+      "parameters": {
+        "content": "## 🔄 ÚLTIMA MEDICIÓN\n\n**Query:** Vista materializada optimizada\n**Vista:** `v_latest_measurements`\n\n### Datos en tiempo real:\n📍 **Timestamp** de la medición\n🌡️ **Temperatura** del proceso\n⚗️ **pH** actual\n💧 **TDS** (sólidos disueltos)\n💨 **CO2** (ppm)\n🌡️ **Temperatura ambiente**\n💦 **Humedad** relativa\n⏱️ **Segundos desde última medición**\n\n### Uso:\nIdeal para indicadores en tiempo real y detección de desconexiones",
+        "height": 568,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1152,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-latest",
+      "name": "📝 Nota: Última Medición"
+    },
+    {
+      "parameters": {
+        "content": "## 📜 HISTORIAL DE MEDICIONES\n\n**Query:** Últimas 1000 mediciones válidas\n**Filtro:** Solo datos de fermentación activa\n\n### Datos históricos:\n- Timestamp de cada medición\n- Todos los parámetros del proceso:\n  * Temperatura\n  * pH\n  * TDS\n  * CO2\n  * Temp. Ambiente\n  * Humedad\n- Flag de validación (is_valid)\n\n### Ordenamiento:\nDescendente por timestamp (más recientes primero)\n\n### Uso:\nPerfecto para gráficos de tendencias y análisis histórico",
+        "height": 568,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-history",
+      "name": "📝 Nota: Historial"
+    },
+    {
+      "parameters": {
+        "content": "## 🔧 FORMATEO DE RESPUESTA\n\n**Lenguaje:** JavaScript\n**Función:** Estructurar respuesta JSON\n\n### Estructura de salida:\n```json\n{\n  \"success\": true,\n  \"timestamp\": \"ISO-8601\",\n  \"fermentation\": {\n    \"id\": \"uuid\",\n    \"device_id\": \"ESP32-XXX\",\n    \"crop_name\": \"Nombre\",\n    \"status\": \"RUNNING\",\n    \"connection_status\": \"CONNECTED\",\n    \"stats\": { ... }\n  },\n  \"latest_measurement\": { ... },\n  \"recent_measurements\": [ ... ]\n}\n```\n\n### Validaciones:\n- Conversión de tipos\n- Manejo de nulls\n- Valores por defecto\n- Timestamp ISO-8601",
+        "height": 568,
+        "width": 336,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1856,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-formatter",
+      "name": "📝 Nota: Formateador"
+    },
+    {
+      "parameters": {
+        "path": "fermentation-data",
+        "responseMode": "responseNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "GET, POST, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "name": "🌐 Webhook: API Endpoint",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        576,
+        160
+      ],
+      "webhookId": "fermentation-data",
+      "id": "acb3cb6c-c7bf-4680-b875-22178922e8d2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Obtener estadísticas agregadas de la fermentación activa\n-- Calcula promedios, mínimos y máximos de todos los sensores\nWITH fermentation_data AS (\n    SELECT \n        f.id,\n        f.device_id,\n        f.crop_name,\n        f.start_time,\n        f.end_time,\n        f.status,\n        f.connection_status,\n        f.last_data_received_at as last_measurement_time\n    FROM fermentations f\n    WHERE f.status = 'RUNNING'\n    ORDER BY f.start_time DESC\n    LIMIT 1\n),\nmeasurement_stats AS (\n    SELECT \n        COUNT(*) as total_measurements,\n        -- Estadísticas de temperatura\n        AVG(temperature) FILTER (WHERE temperature IS NOT NULL) as temperature_avg,\n        MIN(temperature) FILTER (WHERE temperature IS NOT NULL) as temperature_min,\n        MAX(temperature) FILTER (WHERE temperature IS NOT NULL) as temperature_max,\n        -- Estadísticas de pH\n        AVG(ph) FILTER (WHERE ph IS NOT NULL) as ph_avg,\n        MIN(ph) FILTER (WHERE ph IS NOT NULL) as ph_min,\n        MAX(ph) FILTER (WHERE ph IS NOT NULL) as ph_max,\n        -- Promedios de otros sensores\n        AVG(co2) FILTER (WHERE co2 IS NOT NULL) as co2_avg,\n        AVG(tds) FILTER (WHERE tds IS NOT NULL) as tds_avg,\n        AVG(humidity) FILTER (WHERE humidity IS NOT NULL) as humidity_avg,\n        AVG(temp_ambient) FILTER (WHERE temp_ambient IS NOT NULL) as temp_ambient_avg\n    FROM measurements m\n    INNER JOIN fermentation_data fd ON m.fermentation_id = fd.id\n    WHERE m.is_valid = true\n)\nSELECT \n    fd.id,\n    fd.device_id,\n    fd.crop_name,\n    fd.start_time,\n    fd.end_time,\n    fd.status,\n    fd.connection_status,\n    COALESCE(ms.total_measurements, 0) as total_measurements,\n    ms.temperature_avg,\n    ms.temperature_min,\n    ms.temperature_max,\n    ms.ph_avg,\n    ms.ph_min,\n    ms.ph_max,\n    ms.co2_avg,\n    ms.tds_avg,\n    ms.humidity_avg,\n    ms.temp_ambient_avg,\n    fd.last_measurement_time\nFROM fermentation_data fd\nCROSS JOIN measurement_stats ms;",
+        "options": {}
+      },
+      "name": "📊 DB: Obtener Estadísticas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        800,
+        160
+      ],
+      "id": "1bf8ff1b-469a-4ce8-8766-67a9e592d1ca",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Obtener la última medición registrada\n-- Utiliza vista materializada optimizada para consultas rápidas\nSELECT \n    last_measurement_time as timestamp,\n    temperature,\n    ph,\n    tds,\n    co2,\n    temp_ambient,\n    humidity,\n    seconds_since_last_measurement\nFROM v_latest_measurements\nWHERE status = 'RUNNING'\nLIMIT 1;",
+        "options": {}
+      },
+      "name": "🔄 DB: Última Medición",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        160
+      ],
+      "id": "b7436a94-8f05-4aa5-a7e6-8dc38bdf1cc4",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Obtener historial de mediciones recientes\n-- Retorna hasta 1000 mediciones válidas ordenadas por timestamp\nSELECT \n    m.timestamp,\n    m.temperature,\n    m.ph,\n    m.tds,\n    m.co2,\n    m.temp_ambient,\n    m.humidity,\n    m.is_valid\nFROM measurements m\nWHERE m.fermentation_id IN (\n    SELECT id \n    FROM fermentations \n    WHERE status = 'RUNNING' \n    LIMIT 1\n)\nAND m.is_valid = TRUE\nORDER BY m.timestamp DESC\nLIMIT 1000;",
+        "options": {}
+      },
+      "name": "📜 DB: Historial de Mediciones",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        160
+      ],
+      "id": "2915b255-0120-409a-98bf-4281f527aa5c",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================================\n// FORMATEADOR DE RESPUESTA API\n// ========================================\n// Construye respuesta JSON estructurada combinando\n// datos de estadísticas, última medición e historial\n\n// Obtener datos de cada nodo previo\nconst stats = $('📊 DB: Obtener Estadísticas').item.json;\nconst latest = $('🔄 DB: Última Medición').item.json;\nconst recent = $('📜 DB: Historial de Mediciones').all();\n\n// Validar que existan datos de fermentación activa\nif (!stats || !latest) {\n  return [{\n    json: {\n      success: false,\n      error: 'No hay fermentaciones activas en este momento',\n      data: null,\n      timestamp: new Date().toISOString()\n    }\n  }];\n}\n\n// Construir respuesta estructurada\nreturn [{\n  json: {\n    success: true,\n    timestamp: new Date().toISOString(),\n    \n    // Información general de la fermentación\n    fermentation: {\n      id: stats.id,\n      device_id: stats.device_id,\n      crop_name: stats.crop_name,\n      start_time: stats.start_time,\n      end_time: stats.end_time,\n      status: stats.status,\n      connection_status: stats.connection_status || 'UNKNOWN',\n      total_measurements: parseInt(stats.total_measurements) || 0,\n      \n      // Estadísticas agregadas de sensores\n      stats: {\n        temperature: {\n          avg: parseFloat(stats.temperature_avg) || null,\n          min: parseFloat(stats.temperature_min) || null,\n          max: parseFloat(stats.temperature_max) || null\n        },\n        ph: {\n          avg: parseFloat(stats.ph_avg) || null,\n          min: parseFloat(stats.ph_min) || null,\n          max: parseFloat(stats.ph_max) || null\n        },\n        co2: parseFloat(stats.co2_avg) || null,\n        tds: parseFloat(stats.tds_avg) || null,\n        humidity: parseFloat(stats.humidity_avg) || null,\n        temp_ambient: parseFloat(stats.temp_ambient_avg) || null\n      }\n    },\n    \n    // Última medición registrada (tiempo real)\n    latest_measurement: {\n      timestamp: latest.timestamp,\n      seconds_since_last: parseInt(latest.seconds_since_last_measurement) || 0,\n      temperature: parseFloat(latest.temperature) || null,\n      ph: parseFloat(latest.ph) || null,\n      tds: parseFloat(latest.tds) || null,\n      co2: parseInt(latest.co2) || null,\n      temp_ambient: parseFloat(latest.temp_ambient) || null,\n      humidity: parseFloat(latest.humidity) || null\n    },\n    \n    // Historial reciente de mediciones (para gráficos)\n    recent_measurements: recent.map(item => ({\n      timestamp: item.json.timestamp,\n      temperature: parseFloat(item.json.temperature) || null,\n      ph: parseFloat(item.json.ph) || null,\n      tds: parseFloat(item.json.tds) || null,\n      co2: parseInt(item.json.co2) || null,\n      temp_ambient: parseFloat(item.json.temp_ambient) || null,\n      humidity: parseFloat(item.json.humidity) || null,\n      is_valid: item.json.is_valid !== false\n    }))\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        160
+      ],
+      "id": "bb8013ad-edcc-4e26-b7b4-cbdb78a8debb",
+      "name": "🔧 Formatear Respuesta JSON"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "name": "✅ Responder al Cliente",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        160
+      ],
+      "id": "506a20a1-49f1-40b6-8b4e-965c8c714d7c"
+    },
+    {
+      "parameters": {
+        "content": "## 📋 RESUMEN DE LA API (v1.0)\n\n### 🎯 Propósito\nAPI REST para consulta de datos de fermentación en tiempo real\n\n### 🔧 Componentes\n1. **Webhook:** Endpoint GET con CORS\n2. **Consultas DB:** 3 queries optimizadas\n3. **Formateador:** JavaScript para JSON\n4. **Respuesta:** Webhook response\n\n### 📊 Datos retornados\n- **Fermentation:** Info y stats del proceso\n- **Latest:** Última medición en tiempo real\n- **Recent:** Historial de 1000 mediciones\n\n### 🔐 Características\n- CORS habilitado (*)\n- Formato JSON estándar\n- Manejo de errores\n- Conversión de tipos\n- Valores null seguros\n\n### 💾 Base de datos\n- PostgreSQL (Neon)\n- Vista materializada: v_latest_measurements\n- Tablas: fermentations, measurements\n\n### 🔐 Credenciales\n- postgres-neontech-n8ncurso",
+        "height": 624,
+        "width": 360,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2200,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-resumen",
+      "name": "📝 Nota: Resumen General"
+    },
+    {
+      "parameters": {
+        "content": "## ⚡ OPTIMIZACIONES\n\n### Performance:\n✅ **Vista materializada** para última medición\n✅ **Índices** en timestamp y fermentation_id\n✅ **Límite de 1000** mediciones en historial\n✅ **FILTER clause** en agregaciones\n✅ **COALESCE** para valores por defecto\n\n### Queries eficientes:\n- CTE para modularidad\n- INNER JOIN optimizado\n- WHERE con índices\n- ORDER BY en columnas indexadas\n- LIMIT para control de datos\n\n### JavaScript optimizado:\n- Validación temprana\n- Conversión de tipos explícita\n- Map eficiente para arrays\n- Manejo de null/undefined\n\n### CORS configurado:\n- Allow-Origin: *\n- Methods: GET, POST, OPTIONS\n- Headers: Content-Type\n- Content-Type: application/json",
+        "height": 624,
+        "width": 360,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2576,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-optimizaciones",
+      "name": "📝 Nota: Optimizaciones"
+    },
+    {
+      "parameters": {
+        "content": "## 🎨 EJEMPLO DE RESPUESTA\n\n```json\n{\n  \"success\": true,\n  \"timestamp\": \"2025-01-30T15:30:00.000Z\",\n  \"fermentation\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"device_id\": \"ESP32-001-AA\",\n    \"crop_name\": \"Café Arábica Lote 42\",\n    \"start_time\": \"2025-01-28T08:00:00.000Z\",\n    \"end_time\": null,\n    \"status\": \"RUNNING\",\n    \"connection_status\": \"CONNECTED\",\n    \"total_measurements\": 2450,\n    \"stats\": {\n      \"temperature\": {\n        \"avg\": 28.5,\n        \"min\": 26.2,\n        \"max\": 31.8\n      },\n      \"ph\": {\n        \"avg\": 5.2,\n        \"min\": 4.8,\n        \"max\": 5.6\n      },\n      \"co2\": 680,\n      \"tds\": 1250,\n      \"humidity\": 75,\n      \"temp_ambient\": 25.3\n    }\n  },\n  \"latest_measurement\": {\n    \"timestamp\": \"2025-01-30T15:29:45.000Z\",\n    \"seconds_since_last\": 15,\n    \"temperature\": 28.7,\n    \"ph\": 5.1,\n    \"tds\": 1260,\n    \"co2\": 685,\n    \"temp_ambient\": 25.5,\n    \"humidity\": 76\n  },\n  \"recent_measurements\": [\n    {\n      \"timestamp\": \"2025-01-30T15:29:45.000Z\",\n      \"temperature\": 28.7,\n      \"ph\": 5.1,\n      \"tds\": 1260,\n      \"co2\": 685,\n      \"temp_ambient\": 25.5,\n      \"humidity\": 76,\n      \"is_valid\": true\n    }\n    // ... más mediciones\n  ]\n}\n```",
+        "height": 1200,
+        "width": 456,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2952,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "nota-ejemplo",
+      "name": "📝 Nota: Ejemplo de Respuesta"
+    },
+    {
+      "parameters": {
+        "content": "## ⚠️ CONSIDERACIONES IMPORTANTES\n\n### 🔍 Filtros aplicados:\n- Solo fermentaciones con status='RUNNING'\n- Solo mediciones con is_valid=TRUE\n- Límite de 1000 mediciones en historial\n\n### 🛡️ Manejo de errores:\n- Validación de fermentación activa\n- Mensaje de error estructurado\n- Valores null para datos faltantes\n- success: false si no hay datos\n\n### 📊 Tipos de datos:\n- **Números:** parseFloat() o parseInt()\n- **Strings:** device_id, crop_name, status\n- **Timestamps:** ISO-8601 format\n- **Booleanos:** is_valid, success\n\n### 🔄 Actualización de datos:\n- Stats se calculan en cada consulta\n- Vista materializada para última medición\n- Datos en tiempo real sin caché\n\n### 🌐 Uso del endpoint:\n```bash\n# Petición GET simple\ncurl https://tu-dominio/webhook/fermentation-data\n\n# Con headers\ncurl -H \"Accept: application/json\" \\\n     https://tu-dominio/webhook/fermentation-data\n```",
+        "height": 720,
+        "width": 456,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2200,
+        160
+      ],
+      "typeVersion": 1,
+      "id": "nota-consideraciones",
+      "name": "📝 Nota: Consideraciones"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "🌐 Webhook: API Endpoint": {
+      "main": [
+        [
+          {
+            "node": "📊 DB: Obtener Estadísticas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 DB: Obtener Estadísticas": {
+      "main": [
+        [
+          {
+            "node": "🔄 DB: Última Medición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 DB: Última Medición": {
+      "main": [
+        [
+          {
+            "node": "📜 DB: Historial de Mediciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📜 DB: Historial de Mediciones": {
+      "main": [
+        [
+          {
+            "node": "🔧 Formatear Respuesta JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔧 Formatear Respuesta JSON": {
+      "main": [
+        [
+          {
+            "node": "✅ Responder al Cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dabd4bd7-7b9c-4818-8ab6-026a40ae62e3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b5e15642fc6df8fea8e9e9c2a94862c2fd3c80d9dd1d13174882035ce3d598a"
+  },
+  "id": "r5eMmANTkq8kuXVn",
+  "tags": []
+}

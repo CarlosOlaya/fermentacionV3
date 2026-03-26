@@ -1,0 +1,880 @@
+{
+  "name": "Sistema de Monitoreo de Fermentación",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 📥 ENTRADA DE DATOS\n\n**Webhook Endpoint:** `/write`\n**Método:** POST\n**Función:** Recibe eventos del ESP32\n\n### Eventos soportados:\n- **START**: Inicia nueva fermentación\n- **DATA**: Registra mediciones\n- **STOP**: Finaliza fermentación\n- **UPDATE**: Actualiza información\n\n### Estructura del payload:\n```json\n{\n  \"event\": \"START|DATA|STOP|UPDATE\",\n  \"device_id\": \"ESP32-XXX-XX\",\n  \"fermentation_id\": \"uuid\",\n  \"crop_name\": \"Nombre del cultivo\",\n  \"temperature\": 25.5,\n  \"ph\": 5.2,\n  \"tds\": 850,\n  \"co2\": 650,\n  \"temp_ambient\": 28.0,\n  \"humidity\": 75\n}\n```",
+        "height": 704,
+        "width": 384,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        -832
+      ],
+      "typeVersion": 1,
+      "id": "7513f755-a5da-466a-b762-34c3ebc24da2",
+      "name": "📝 Nota: Entrada"
+    },
+    {
+      "parameters": {
+        "content": "## 🔄 NORMALIZACIÓN DE DATOS\n\n**Propósito:** Estandarizar y validar datos entrantes\n\n### Validaciones aplicadas:\n✅ **Temperatura:** -55°C a 125°C (excluye -127)\n✅ **pH:** 0 a 14\n✅ **TDS:** 0 a 5000 ppm (actualizado)\n✅ **CO2:** 400 a 10000 ppm\n✅ **Temp. Ambiente:** -10°C a 60°C\n✅ **Humedad:** 0 a 100%\n\n### Campos generados:\n- `received_at`: Timestamp de recepción\n- `timestamp`: Timestamp del evento\n- Valores null para datos inválidos",
+        "height": 704,
+        "width": 320,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        832,
+        -832
+      ],
+      "typeVersion": 1,
+      "id": "c55d968a-513f-4458-8cb8-07bfd463035c",
+      "name": "📝 Nota: Normalización"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "write",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        -320
+      ],
+      "id": "f97cbcfe-4951-4ae6-8bac-032276841920",
+      "name": "🔌 Webhook: Recepción de Eventos",
+      "webhookId": "e716ba99-6e72-4e4a-b613-a94f9041292e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "event-field",
+              "name": "event",
+              "value": "={{$json.body.event?.toUpperCase()}}",
+              "type": "string"
+            },
+            {
+              "id": "device-field",
+              "name": "device_id",
+              "value": "={{ $json.body.device_id }}",
+              "type": "string"
+            },
+            {
+              "id": "fermentation-field",
+              "name": "fermentation_id",
+              "value": "={{$json.body.fermentation_id || null}}",
+              "type": "string"
+            },
+            {
+              "id": "crop-field",
+              "name": "crop_name",
+              "value": "={{$json.body.crop_name || null}}",
+              "type": "string"
+            },
+            {
+              "id": "timestamp-field",
+              "name": "timestamp",
+              "value": "={{ $json.body.timestamp || $json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "received-field",
+              "name": "received_at",
+              "value": "={{new Date().toISOString()}}",
+              "type": "string"
+            },
+            {
+              "id": "temperature-field",
+              "name": "temperature",
+              "value": "={{ $json.body.temperature !== undefined && $json.body.temperature !== null && typeof $json.body.temperature === 'number' && $json.body.temperature !== -127 && $json.body.temperature >= -55 && $json.body.temperature <= 125 ? $json.body.temperature : null }}",
+              "type": "number"
+            },
+            {
+              "id": "ph-field",
+              "name": "ph",
+              "value": "={{ $json.body.ph !== undefined && $json.body.ph !== null && typeof $json.body.ph === 'number' && $json.body.ph >= 0 && $json.body.ph <= 14 ? $json.body.ph : null }}",
+              "type": "number"
+            },
+            {
+              "id": "tds-field",
+              "name": "tds",
+              "value": "={{ $json.body.tds !== undefined && $json.body.tds !== null && typeof $json.body.tds === 'number' && $json.body.tds >= 0 && $json.body.tds <= 5000 ? $json.body.tds : null }}",
+              "type": "number"
+            },
+            {
+              "id": "co2-field",
+              "name": "co2",
+              "value": "={{ $json.body.co2 !== undefined && $json.body.co2 !== null && typeof $json.body.co2 === 'number' && $json.body.co2 > 0 && $json.body.co2 >= 400 && $json.body.co2 <= 10000 ? $json.body.co2 : null }}",
+              "type": "number"
+            },
+            {
+              "id": "temp-ambient-field",
+              "name": "temp_ambient",
+              "value": "={{ $json.body.temp_ambient !== undefined && $json.body.temp_ambient !== null && typeof $json.body.temp_ambient === 'number' && $json.body.temp_ambient >= -10 && $json.body.temp_ambient <= 60 ? $json.body.temp_ambient : null }}",
+              "type": "number"
+            },
+            {
+              "id": "humidity-field",
+              "name": "humidity",
+              "value": "={{ $json.body.humidity !== undefined && $json.body.humidity !== null && typeof $json.body.humidity === 'number' && $json.body.humidity >= 0 && $json.body.humidity <= 100 ? $json.body.humidity : null }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        -320
+      ],
+      "id": "f906da72-a3d6-4b81-94e5-313065394a64",
+      "name": "🔧 Normalizar y Validar Datos"
+    },
+    {
+      "parameters": {
+        "content": "## ⚡ ENRUTADOR DE EVENTOS\n\n**Función:** Distribuir flujo según tipo de evento\n\n### Rutas:\n1️⃣ **START** → Crear nueva fermentación\n2️⃣ **DATA** → Registrar mediciones\n3️⃣ **STOP** → Finalizar fermentación\n4️⃣ **UPDATE** → Actualizar información",
+        "height": 696,
+        "width": 312,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        -832
+      ],
+      "typeVersion": 1,
+      "id": "397367bd-88da-4f5a-baef-8a752e56346f",
+      "name": "📝 Nota: Enrutador"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "START",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "condition-start"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "START"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "condition-data",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "DATA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DATA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "condition-stop",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "STOP",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "STOP"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "condition-update",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "UPDATE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "UPDATE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        1264,
+        -352
+      ],
+      "id": "7786fa63-aea9-4a35-9c09-234aa5d11064",
+      "name": "🔀 Router: Tipo de Evento"
+    },
+    {
+      "parameters": {
+        "content": "## 🚀 FLUJO START\n\n**Evento:** Inicio de fermentación\n**Requiere:** device_id, crop_name (opcional)\n\n### Proceso:\n1. Crear registro en `fermentations`\n2. Registrar evento START en `fermentation_events`\n3. Retornar fermentation_id generado\n\n### Respuesta:\n```json\n{\n  \"status\": \"OK\",\n  \"fermentation_id\": \"uuid\",\n  \"device_id\": \"ESP32-XXX-XX\",\n  \"start_time\": \"timestamp\",\n  \"crop_name\": \"nombre\"\n}\n```",
+        "height": 332,
+        "width": 1544,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1488,
+        -864
+      ],
+      "typeVersion": 1,
+      "id": "0991e788-58b3-4616-bed9-42cf08b198f0",
+      "name": "📝 Nota: Flujo START"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Crear nueva fermentación\nINSERT INTO fermentations (\n  device_id,\n  crop_name,\n  status,\n  connection_status\n)\nVALUES (\n  $1,\n  $2,\n  'RUNNING',\n  'CONNECTED'\n)\nRETURNING \n  id,\n  device_id,\n  crop_name,\n  start_time,\n  status,\n  connection_status;",
+        "options": {
+          "queryReplacement": "=={{ $('🔀 Router: Tipo de Evento').item.json.device_id }},={{ $('🔀 Router: Tipo de Evento').item.json.crop_name || 'Sin definir'}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2496,
+        -720
+      ],
+      "id": "83b2b44d-9529-4ce8-a43b-db2446e7db9c",
+      "name": "💾 DB: Crear Fermentación",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Registrar evento de inicio\nINSERT INTO fermentation_events (\n  fermentation_id,\n  event_type,\n  event_time,\n  source,\n  description\n)\nVALUES (\n  $1,\n  'START',\n  $2,\n  $3,\n  'Fermentación iniciada desde dispositivo IoT'\n)\nRETURNING \n  id, \n  event_time;",
+        "options": {
+          "queryReplacement": "={{ [($('💾 DB: Crear Fermentación').item.json.id), $json.received_at, ($json.device_id || 'ESP32')] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2688,
+        -720
+      ],
+      "id": "d16042c3-c105-4be0-8274-183a14f0f788",
+      "name": "📝 DB: Registrar Evento START",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"OK\",\n  \"message\": \"Fermentación iniciada exitosamente\",\n  \"fermentation_id\": \"{{ $('💾 DB: Crear Fermentación').item.json.id }}\",\n  \"device_id\": \"{{ $('💾 DB: Crear Fermentación').item.json.device_id }}\",\n  \"start_time\": \"{{ $('💾 DB: Crear Fermentación').item.json.start_time }}\",\n  \"crop_name\": \"{{ $('💾 DB: Crear Fermentación').item.json.crop_name }}\",\n  \"status\": \"{{ $('💾 DB: Crear Fermentación').item.json.status }}\",\n  \"connection_status\": \"{{ $('💾 DB: Crear Fermentación').item.json.connection_status }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2880,
+        -720
+      ],
+      "id": "e3e1e16c-42c7-4983-a661-7bdbb00618f4",
+      "name": "✅ Respuesta: START OK"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  id,\n  device_id,\n  status\nFROM fermentations\nWHERE device_id = $1 AND status = 'RUNNING'\n\nUNION ALL\n\nSELECT \n  NULL::uuid,\n  NULL::text,\n  NULL::text\nWHERE NOT EXISTS (\n  SELECT 1 FROM fermentations\n  WHERE device_id = $1 AND status = 'RUNNING'\n)\n\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [$json.device_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1728,
+        -736
+      ],
+      "id": "60ec8e78-9305-42ef-9327-6ce21266a11f",
+      "name": "🔍 DB: Obtener Fermentación Activa",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Finalizar la fermentación anterior automáticamente\nSELECT finalize_fermentation($1::uuid, $2::timestamptz);",
+        "options": {
+          "queryReplacement": "=={{ $json.id }},{{ $('🔀 Router: Tipo de Evento').item.json.timestamp }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2320,
+        -864
+      ],
+      "id": "dbc9659e-475e-4eb2-9a9e-e1763f2aa85c",
+      "name": "🛑 DB: Finalizar Fermentación Anterior",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 📊 FLUJO DATA\n\n**Evento:** Registro de mediciones\n**Requiere:** fermentation_id + sensores\n\n### Proceso:\n1. Insertar medición en `measurements`\n2. Validar datos (is_valid)\n3. Trigger actualiza stats cada 10 mediciones\n4. Retornar confirmación\n\n### Validación automática:\n✓ Temperature, pH, TDS presentes = VALID\n✗ Alguno faltante = INVALID\n\n### Respuesta:\n```json\n{\n  \"status\": \"OK\",\n  \"measurement_id\": \"id\",\n  \"fermentation_id\": \"uuid\",\n  \"is_valid\": true/false\n}\n```",
+        "height": 256,
+        "width": 1072,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1488,
+        -528
+      ],
+      "typeVersion": 1,
+      "id": "e11d1cf9-5c8c-492f-864e-b2ccdcbb0a4a",
+      "name": "📝 Nota: Flujo DATA"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Insertar medición con validación automática\nINSERT INTO measurements (\n  fermentation_id,\n  timestamp,\n  temperature,\n  ph,\n  tds,\n  co2,\n  temp_ambient,\n  humidity,\n  is_valid\n)\nVALUES (\n  $1, $2, $3, $4, $5, $6, $7, $8,\n  -- Validar: temp, pH y TDS deben estar presentes\n  CASE \n    WHEN $3 IS NOT NULL AND $4 IS NOT NULL AND $5 IS NOT NULL \n    THEN TRUE\n    ELSE FALSE\n  END\n)\nRETURNING \n  id,\n  fermentation_id,\n  timestamp,\n  temperature,\n  ph,\n  tds,\n  co2,\n  temp_ambient,\n  humidity,\n  is_valid;",
+        "options": {
+          "queryReplacement": "={{ [$json.fermentation_id, $json.received_at, $json.temperature, $json.ph, $json.tds, $json.co2, $json.temp_ambient, $json.humidity] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1872,
+        -448
+      ],
+      "id": "5b1fb37c-7d48-498c-b1da-e709e8a3dd9b",
+      "name": "💾 DB: Guardar Medición",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"OK\",\n  \"message\": \"Medición registrada exitosamente\",\n  \"measurement_id\": \"{{ $json.id }}\",\n  \"fermentation_id\": \"{{ $json.fermentation_id }}\",\n  \"timestamp\": \"{{ $json.timestamp }}\",\n  \"is_valid\": {{ $json.is_valid }},\n  \"data\": {\n    \"temperature\": {{ $json.temperature }},\n    \"ph\": {{ $json.ph }},\n    \"tds\": {{ $json.tds }},\n    \"co2\": {{ $json.co2 }},\n    \"temp_ambient\": {{ $json.temp_ambient }},\n    \"humidity\": {{ $json.humidity }}\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2128,
+        -448
+      ],
+      "id": "3d0456bf-02d9-4c08-a557-eaccbb7a1cac",
+      "name": "✅ Respuesta: DATA OK"
+    },
+    {
+      "parameters": {
+        "content": "## 🛑 FLUJO STOP\n\n**Evento:** Finalización de fermentación\n**Requiere:** fermentation_id\n\n### Proceso:\n1. Ejecutar función `finalize_fermentation()`\n   - Actualiza status a 'FINISHED'\n   - Registra end_time\n   - Calcula duration\n   - Marca connection_status como 'DISCONNECTED'\n2. Registrar evento STOP\n3. Retornar confirmación\n\n### Respuesta:\n```json\n{\n  \"status\": \"OK\",\n  \"message\": \"Fermentación finalizada\",\n  \"fermentation_id\": \"uuid\",\n  \"end_time\": \"timestamp\",\n  \"duration_seconds\": \"number\"\n}\n```",
+        "height": 308,
+        "width": 1064,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "63840f7e-2465-4a0c-ad0d-6cac765fd4b4",
+      "name": "📝 Nota: Flujo STOP"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Registrar evento de detención\nINSERT INTO fermentation_events (\n  fermentation_id,\n  event_type,\n  event_time,\n  source,\n  description\n)\nVALUES (\n  $1,\n  'STOP',\n  $2,\n  $3,\n  'Fermentación detenida desde dispositivo IoT'\n)\nRETURNING \n  id, \n  event_time;",
+        "options": {
+          "queryReplacement": "={{ [$json.fermentation_id, $json.received_at, ($json.device_id || 'ESP32')] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1904,
+        -176
+      ],
+      "id": "537049a6-958c-47de-bbf2-114204257a26",
+      "name": "📝 DB: Registrar Evento STOP",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"OK\",\n  \"message\": \"Evento STOP registrado - Fermentación finalizándose automáticamente\",\n  \"event_id\": \"{{ $json.id }}\",\n  \"event_time\": \"{{ $json.event_time }}\",\n  \"fermentation_id\": \"{{ $('🔀 Router: Tipo de Evento').item.json.fermentation_id }}\",\n  \"device_id\": \"{{ $('🔀 Router: Tipo de Evento').item.json.device_id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2128,
+        -176
+      ],
+      "id": "a05518fa-f845-4f76-b4f3-aa621ec37ce6",
+      "name": "✅ Respuesta: STOP OK"
+    },
+    {
+      "parameters": {
+        "content": "## 🔄 FLUJO UPDATE\n\n**Evento:** Actualización de información\n**Requiere:** fermentation_id, crop_name\n\n### Proceso:\n1. Actualizar crop_name en `fermentations`\n2. Trigger actualiza updated_at timestamp\n3. Registrar evento UPDATE\n4. Retornar datos actualizados\n\n### Uso:\nPermite modificar el nombre del cultivo\nen procesos en ejecución\n\n### Respuesta:\n```json\n{\n  \"status\": \"OK\",\n  \"message\": \"Actualización exitosa\",\n  \"fermentation_id\": \"uuid\",\n  \"crop_name\": \"nuevo nombre\",\n  \"updated_at\": \"timestamp\"\n}\n```",
+        "height": 268,
+        "width": 1064,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        96
+      ],
+      "typeVersion": 1,
+      "id": "ad0fbbba-a0ac-40ec-8440-ff4df035ec73",
+      "name": "📝 Nota: Flujo UPDATE"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Actualizar información de fermentación\nUPDATE fermentations\nSET \n  crop_name = $2\nWHERE \n  id = $1::uuid\nRETURNING \n  id,\n  device_id,\n  crop_name,\n  start_time,\n  status,\n  updated_at;",
+        "options": {
+          "queryReplacement": "={{ [$json.fermentation_id, ($json.crop_name || 'Sin definir')] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1888,
+        176
+      ],
+      "id": "1e484f5d-2d68-4673-8951-2d0c1e24359c",
+      "name": "💾 DB: Actualizar Crop Name",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Registrar evento de actualización\nINSERT INTO fermentation_events (\n  fermentation_id,\n  event_type,\n  event_time,\n  source,\n  description\n)\nVALUES (\n  $1,\n  'UPDATE',\n  $2,\n  $3,\n  $4\n)\nRETURNING \n  id, \n  event_time;",
+        "options": {
+          "queryReplacement": "={{ [($('💾 DB: Actualizar Crop Name').item.json.id), $json.received_at, ($json.device_id || 'ESP32'), ('Crop name actualizado a: ' + $('💾 DB: Actualizar Crop Name').item.json.crop_name)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2128,
+        176
+      ],
+      "id": "47eaa452-bfc2-459f-9e5c-4d466330e3ff",
+      "name": "📝 DB: Registrar Evento UPDATE",
+      "credentials": {
+        "postgres": {
+          "id": "8fRVzthI9ThC2O5e",
+          "name": "postgres-neontech-n8ncurso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"OK\",\n  \"message\": \"Información actualizada exitosamente\",\n  \"fermentation_id\": \"{{ $('💾 DB: Actualizar Crop Name').item.json.id }}\",\n  \"crop_name\": \"{{ $('💾 DB: Actualizar Crop Name').item.json.crop_name }}\",\n  \"device_id\": \"{{ $('💾 DB: Actualizar Crop Name').item.json.device_id }}\",\n  \"status\": \"{{ $('💾 DB: Actualizar Crop Name').item.json.status }}\",\n  \"updated_at\": \"{{ $('💾 DB: Actualizar Crop Name').item.json.updated_at }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2368,
+        176
+      ],
+      "id": "b992f5eb-22e6-489f-85f3-a04dd3816fc9",
+      "name": "✅ Respuesta: UPDATE OK"
+    },
+    {
+      "parameters": {
+        "content": "## 📋 RESUMEN DEL SISTEMA (v2.0)\n\n### 🎯 Propósito\nMonitoreo IoT de procesos de fermentación con registro en PostgreSQL optimizado\n\n### 🔧 Componentes\n- **Webhook:** Recepción de eventos ESP32\n- **Normalización:** Validación de datos\n- **Router:** Distribución por evento\n- **DB:** PostgreSQL (Neon)\n\n### 📊 Tablas utilizadas\n- `fermentations`: Procesos principales (con auditoría)\n- `measurements`: Datos de sensores (con validación)\n- `fermentation_events`: Auditoría completa\n\n### ✨ Mejoras v2.0\n- Trigger de stats cada 10 mediciones\n- connection_status tracking\n- Vistas materializadas para dashboard\n- Índices optimizados\n\n### 🔐 Credenciales\n- postgres-neontech-n8ncurso",
+        "height": 408,
+        "width": 360
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        672,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "fa48d84d-6061-47ab-b255-bc1676196d95",
+      "name": "📝 Nota: Resumen General"
+    },
+    {
+      "parameters": {
+        "content": "## ⚠️ NOTAS IMPORTANTES\n\n### Validaciones críticas:\n- Temperature != -127 (sensor error)\n- Todos los sensores tienen rangos\n- is_valid automático en measurements\n- TDS máximo: 5000 ppm\n\n### Valores por defecto:\n- crop_name: \"Sin definir\"\n- timestamp: received_at para DATA\n- source: \"ESP32\" si no se especifica\n- connection_status: CONNECTED en START\n\n### Manejo de errores:\n- Datos fuera de rango → NULL\n- Campos opcionales → NULL\n- Validación en respuestas\n- Stats actualizadas automáticamente\n\n### Seguridad:\n- UUID para fermentation_id\n- Timestamps automáticos (CURRENT_TIMESTAMP)\n- Auditoría completa en events\n- DISCONNECTED en STOP",
+        "height": 336,
+        "width": 360,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1088,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "6c451469-8a60-4444-b7de-36df2d59a48e",
+      "name": "📝 Nota: Consideraciones"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3fdc3051-6e09-4f97-97cf-d4b091e1c1e8",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "null",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d6167db5-46b1-4245-b374-44d70cbdd7a3",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2128,
+        -736
+      ],
+      "id": "6226fc1f-0195-4a0c-9f47-6d9e5c318a64",
+      "name": "If"
+    }
+  ],
+  "pinData": {
+    "🔌 Webhook: Recepción de Eventos": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n-carlos-proyecto.eastus2.cloudapp.azure.com",
+            "user-agent": "PostmanRuntime/7.51.1",
+            "content-length": "142",
+            "accept": "*/*",
+            "accept-encoding": "gzip, deflate, br",
+            "cache-control": "no-cache",
+            "content-type": "application/json",
+            "postman-token": "334241ba-b0af-4f6a-bfdf-57224e7ebe87",
+            "via": "1.1 Caddy",
+            "x-forwarded-for": "191.108.105.167",
+            "x-forwarded-host": "n8n-carlos-proyecto.eastus2.cloudapp.azure.com",
+            "x-forwarded-proto": "https"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "event": "START",
+            "device_id": "ESP32-CAF-01",
+            "timestamp": "2026-01-31T02:49:37Z"
+          },
+          "webhookUrl": "https://n8n-carlos-proyecto.eastus2.cloudapp.azure.com/webhook-test/write",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "🔌 Webhook: Recepción de Eventos": {
+      "main": [
+        [
+          {
+            "node": "🔧 Normalizar y Validar Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔧 Normalizar y Validar Datos": {
+      "main": [
+        [
+          {
+            "node": "🔀 Router: Tipo de Evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔀 Router: Tipo de Evento": {
+      "main": [
+        [
+          {
+            "node": "🔍 DB: Obtener Fermentación Activa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "💾 DB: Guardar Medición",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📝 DB: Registrar Evento STOP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "💾 DB: Actualizar Crop Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 DB: Crear Fermentación": {
+      "main": [
+        [
+          {
+            "node": "📝 DB: Registrar Evento START",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔍 DB: Obtener Fermentación Activa": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🛑 DB: Finalizar Fermentación Anterior": {
+      "main": [
+        [
+          {
+            "node": "💾 DB: Crear Fermentación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 DB: Registrar Evento START": {
+      "main": [
+        [
+          {
+            "node": "✅ Respuesta: START OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 DB: Guardar Medición": {
+      "main": [
+        [
+          {
+            "node": "✅ Respuesta: DATA OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 DB: Actualizar Crop Name": {
+      "main": [
+        [
+          {
+            "node": "📝 DB: Registrar Evento UPDATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 DB: Registrar Evento UPDATE": {
+      "main": [
+        [
+          {
+            "node": "✅ Respuesta: UPDATE OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 DB: Registrar Evento STOP": {
+      "main": [
+        [
+          {
+            "node": "✅ Respuesta: STOP OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "🛑 DB: Finalizar Fermentación Anterior",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "💾 DB: Crear Fermentación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2b0a2287-b9fd-4902-ab41-579aff14a879",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b5e15642fc6df8fea8e9e9c2a94862c2fd3c80d9dd1d13174882035ce3d598a"
+  },
+  "id": "gCKFEkF2MeoeZ2lW",
+  "tags": [
+    {
+      "updatedAt": "2026-01-29T19:39:38.427Z",
+      "createdAt": "2026-01-29T19:39:38.427Z",
+      "id": "XZjP2GKCPQ7NWKAX",
+      "name": "Production"
+    },
+    {
+      "updatedAt": "2026-01-29T19:39:38.391Z",
+      "createdAt": "2026-01-29T19:39:38.391Z",
+      "id": "jtIEhjamg6LKEbCa",
+      "name": "Fermentation"
+    },
+    {
+      "updatedAt": "2026-01-29T19:39:38.466Z",
+      "createdAt": "2026-01-29T19:39:38.466Z",
+      "id": "tQGC18hpPgznO39M",
+      "name": "IoT Monitoring"
+    }
+  ]
+}

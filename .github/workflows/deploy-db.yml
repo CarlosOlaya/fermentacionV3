@@ -1,0 +1,53 @@
+name: Deploy Database to Supabase
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'fermentacion-db/migrations/**'
+      - '.github/workflows/deploy-db.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      
+      - name: Run migrations
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          cd fermentacion-db
+          
+          echo "🚀 Running database migrations..."
+          
+          # Ejecutar cada migración en orden
+          for file in migrations/*.sql; do
+            echo "📄 Applying $(basename $file)..."
+            psql "$DATABASE_URL" -f "$file"
+            
+            if [ $? -eq 0 ]; then
+              echo "✅ $(basename $file) applied successfully"
+            else
+              echo "❌ Error applying $(basename $file)"
+              exit 1
+            fi
+          done
+          
+          echo "✅ All migrations completed successfully!"
+      
+      - name: Verify deployment
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          echo "🔍 Verifying database state..."
+          psql "$DATABASE_URL" -c "SELECT COUNT(*) as tables FROM information_schema.tables WHERE table_schema = 'public';"
+          psql "$DATABASE_URL" -c "SELECT COUNT(*) as functions FROM pg_proc WHERE pronamespace = 'public'::regnamespace;"
